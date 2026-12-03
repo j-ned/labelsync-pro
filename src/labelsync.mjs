@@ -1,5 +1,5 @@
 // @ts-check
-import { describeOp, planChanges } from './plan.mjs';
+import { planChanges } from './plan.mjs';
 
 /**
  * @typedef {import('./config.mjs').Config} Config
@@ -22,6 +22,7 @@ import { describeOp, planChanges } from './plan.mjs';
  * @property {(msg: string) => void} info
  * @property {(msg: string) => void} warn
  * @property {(msg: string) => void} error
+ * @property {(op: Op, dryRun: boolean) => void} op   one planned or applied label operation
  * @property {(title: string) => void} startGroup
  * @property {() => void} endGroup
  *
@@ -109,7 +110,7 @@ export async function syncRepository(client, repo, labels, { prune, dryRun }, lo
   try {
     const plan = planChanges(labels, await client.listLabels(repo), { prune });
     for (const op of plan.ops) {
-      log.info(`${dryRun ? '[dry-run] ' : ''}${describeOp(op)}`);
+      log.op(op, dryRun);
       if (!dryRun) await apply(client, repo, op);
       applied.push(op);
     }
@@ -141,17 +142,19 @@ export async function run(config, options, { client, log }) {
 
   // Repos run in parallel: buffer each one's lines so its log group stays contiguous.
   const results = await mapLimit(targets, options.concurrency, async (repo) => {
-    /** @type {[('info' | 'warn' | 'error'), string][]} */
+    /** @type {(() => void)[]} */
     const lines = [];
+    /** @type {Logger} */
     const repoLog = {
       ...log,
-      info: (/** @type {string} */ m) => void lines.push(['info', m]),
-      warn: (/** @type {string} */ m) => void lines.push(['warn', m]),
-      error: (/** @type {string} */ m) => void lines.push(['error', m]),
+      info: (m) => void lines.push(() => log.info(m)),
+      warn: (m) => void lines.push(() => log.warn(m)),
+      error: (m) => void lines.push(() => log.error(m)),
+      op: (op, dryRun) => void lines.push(() => log.op(op, dryRun)),
     };
     const result = await syncRepository(client, repo, config.labels, options, repoLog);
     log.startGroup(`${result.status === 'failed' ? '❌' : '🏷️'} ${repo}`);
-    for (const [level, message] of lines) log[level](message);
+    for (const flush of lines) flush();
     log.endGroup();
     return result;
   });

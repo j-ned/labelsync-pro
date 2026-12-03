@@ -7,7 +7,7 @@ import { loadConfig } from './config.mjs';
 import { createClient } from './github.mjs';
 import { run } from './labelsync.mjs';
 import { actionsLogger } from './log.mjs';
-import { renderSummary, totals } from './report.mjs';
+import { exitCode, renderSummary, totals } from './report.mjs';
 
 const log = actionsLogger();
 
@@ -50,6 +50,8 @@ async function main() {
   const source = input('config') || '.github/labels.json';
   const config = await loadConfig(/^https?:\/\//i.test(source) ? source : path.resolve(process.env.GITHUB_WORKSPACE ?? '.', source));
 
+  const failOnDrift = booleanInput('fail-on-drift');
+
   const report = await run(
     config,
     {
@@ -61,7 +63,8 @@ async function main() {
       skipTopic: input('skip-topic'),
       includeForks: booleanInput('include-forks'),
       prune: booleanInput('prune'),
-      dryRun: booleanInput('dry-run'),
+      // Checking for drift must never write: the check would otherwise repair what it reports.
+      dryRun: booleanInput('dry-run') || failOnDrift,
       concurrency,
     },
     { client: createClient({ token }), log },
@@ -74,10 +77,10 @@ async function main() {
   setOutput('report', JSON.stringify(report));
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${renderSummary(report)}\n`);
 
-  if (failed > 0) {
-    log.error(`${failed} of ${repositories} repositories failed to sync`);
-    process.exitCode = 1;
-  }
+  const code = exitCode(report, { failOnDrift });
+  if (failed > 0) log.error(`${failed} of ${repositories} repositories failed to sync`);
+  else if (code !== 0) log.error(`${changes} change(s) needed: repositories drifted from the config`);
+  process.exitCode = code;
 }
 
 main().catch((err) => {

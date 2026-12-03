@@ -6,7 +6,7 @@
 
 [English](#english-version) | [Français](#version-française)
 
-![Labels synchronisés par LabelSync Pro](screenshot/label_1.png)
+![LabelSync Pro previewing the changes on a repository](screenshot/terminal.png)
 
 ---
 
@@ -27,6 +27,9 @@ It comes in two forms:
 - Old names of a label go in `aliases`. If a repository still has `bug`, it is renamed to `🐛 Fix` instead of being deleted and created again, so issues keep it.
 - Labels that are not in the config are kept unless you turn on `prune`.
 - `dry-run` shows the planned changes without applying them.
+- `fail-on-drift` (or `--check` in the terminal) fails when a repository no longer matches the config, without changing it.
+- A config can `extends` a preset or a shared file and only declare what differs.
+- `export` writes the config for you from the labels a repository already has.
 - Archived repositories, forks, repositories you can't write to and repositories with the `no-labelsync` topic are skipped.
 - A summary is added to the job: one row per repository and the list of changes.
 - If one repository fails, the others are still processed.
@@ -122,7 +125,18 @@ npx labelsync-pro --scope all --config .github/labels.json --apply
 
 # Check a config file
 npx labelsync-pro validate .github/labels.json
+
+# Start from the labels a repository already has
+npx labelsync-pro export --repo me/my-app > .github/labels.json
+
+# Fail (exit code 2) if a repository no longer matches the config
+npx labelsync-pro --check --scope all --config .github/labels.json
+
+# Report as JSON on stdout, for scripts
+npx labelsync-pro --json --repo me/my-app > report.json
 ```
+
+In a terminal with 24-bit colors, each line starts with the color the label will get. `NO_COLOR` and `FORCE_COLOR` are respected.
 
 `--help` lists every option.
 
@@ -131,6 +145,7 @@ npx labelsync-pro validate .github/labels.json
 ```jsonc
 {
   "$schema": "https://raw.githubusercontent.com/j-ned/labelsync-pro/master/schema/labels.schema.json",
+  "extends": "./base.json",           // optional, a config to start from (path, URL, or a list)
   "labels": [
     {
       "name": "🐛 Fix",               // required, 50 characters max
@@ -157,6 +172,37 @@ Two sets of 29 labels are included. They contain aliases that convert the labels
 | [`presets/emoji-en.json`](presets/emoji-en.json) | `https://raw.githubusercontent.com/j-ned/labelsync-pro/master/presets/emoji-en.json` |
 | [`presets/emoji-fr.json`](presets/emoji-fr.json) | `https://raw.githubusercontent.com/j-ned/labelsync-pro/master/presets/emoji-fr.json` |
 
+![Labels of the French preset on GitHub](screenshot/label_1.png)
+
+### Extending a config
+
+`extends` takes a path, an https URL, or a list of them. Your config then only holds what differs from the preset:
+
+```json
+{
+  "extends": "https://raw.githubusercontent.com/j-ned/labelsync-pro/master/presets/emoji-en.json",
+  "labels": [
+    { "name": "🔐 Security", "color": "000000", "description": "Security fix" },
+    { "name": "bug", "color": "d73a4a", "description": "Something isn't working" }
+  ]
+}
+```
+
+- A label with the same name as an inherited one replaces it. Here `🔐 Security` takes the place of the preset's.
+- A name you declare is never renamed by an inherited alias. Here `bug` stays `bug`, although the preset renames it to `🐛 Fix`.
+- `exclude` lists are added together. `labels` can be left out if you only extend.
+- A relative path is read next to the file that names it. A config downloaded from a URL can only extend other URLs.
+
+## Check for drift
+
+To be warned when someone edits labels by hand, run the action with `fail-on-drift`. Nothing is written, and the step fails if a repository differs from the config:
+
+```yaml
+      - uses: j-ned/labelsync-pro@v2
+        with:
+          fail-on-drift: true
+```
+
 ## Inputs and outputs
 
 | Input | Default | Description |
@@ -171,6 +217,7 @@ Two sets of 29 labels are included. They contain aliases that convert the labels
 | `include-forks` | `false` | Also sync forks. |
 | `prune` | `false` | Delete labels that are not in the config. |
 | `dry-run` | `false` | Show the changes without applying them. |
+| `fail-on-drift` | `false` | Fail the step if a repository differs from the config. Nothing is written. |
 | `concurrency` | `4` | Number of repositories processed in parallel. |
 
 | Output | Description |
@@ -232,6 +279,9 @@ Il existe sous deux formes :
 - Les anciens noms d'un label se déclarent dans `aliases`. Si un repository a encore `bug`, il est renommé en `🐛 Fix` au lieu d'être supprimé puis recréé, et les issues qui l'avaient le gardent.
 - Les labels absents de la config sont conservés, sauf si vous activez `prune`.
 - Le mode `dry-run` affiche les changements prévus sans rien modifier.
+- `fail-on-drift` (ou `--check` dans le terminal) échoue quand un repository ne correspond plus à la config, sans le modifier.
+- Une config peut étendre un preset ou un fichier partagé avec `extends` et ne déclarer que ce qui change.
+- `export` écrit la config à votre place à partir des labels qu'un repository a déjà.
 - Les repositories archivés, les forks, ceux sur lesquels vous n'avez pas les droits d'écriture et ceux qui ont le topic `no-labelsync` sont ignorés.
 - Un résumé est ajouté au job : un tableau par repository et la liste des changements.
 - Si un repository échoue, les autres sont quand même traités.
@@ -327,6 +377,15 @@ npx labelsync-pro --scope all --config .github/labels.json --apply
 
 # Vérifier un fichier de config
 npx labelsync-pro validate .github/labels.json
+
+# Partir des labels qu'un repository a déjà
+npx labelsync-pro export --repo moi/mon-app > .github/labels.json
+
+# Échouer (code de sortie 2) si un repository ne correspond plus à la config
+npx labelsync-pro --check --scope all --config .github/labels.json
+
+# Rapport en JSON sur la sortie standard, pour vos scripts
+npx labelsync-pro --json --repo moi/mon-app > rapport.json
 ```
 
 Exemple de sortie :
@@ -340,6 +399,8 @@ Exemple de sortie :
 1 repository, 29 change(s) planned, 0 failed
 ```
 
+Dans un terminal en couleurs 24 bits, chaque ligne commence par la couleur que le label aura. `NO_COLOR` et `FORCE_COLOR` sont respectés.
+
 `--help` liste toutes les options.
 
 ## Configuration
@@ -347,6 +408,7 @@ Exemple de sortie :
 ```jsonc
 {
   "$schema": "https://raw.githubusercontent.com/j-ned/labelsync-pro/master/schema/labels.schema.json",
+  "extends": "./base.json",           // facultatif, config de départ (chemin, URL ou liste)
   "labels": [
     {
       "name": "🐛 Fix",               // obligatoire, 50 caractères max
@@ -373,7 +435,36 @@ Deux jeux de 29 labels sont fournis. Ils contiennent des alias qui convertissent
 | [`presets/emoji-fr.json`](presets/emoji-fr.json) | `https://raw.githubusercontent.com/j-ned/labelsync-pro/master/presets/emoji-fr.json` |
 | [`presets/emoji-en.json`](presets/emoji-en.json) | `https://raw.githubusercontent.com/j-ned/labelsync-pro/master/presets/emoji-en.json` |
 
-![Suite du preset français](screenshot/label_2.png)
+![Labels du preset français sur GitHub](screenshot/label_2.png)
+
+### Étendre une config
+
+`extends` accepte un chemin, une URL https ou une liste. Votre config ne contient alors que ce qui diffère du preset :
+
+```json
+{
+  "extends": "https://raw.githubusercontent.com/j-ned/labelsync-pro/master/presets/emoji-fr.json",
+  "labels": [
+    { "name": "🔐 Security", "color": "000000", "description": "Correctif de sécurité" },
+    { "name": "bug", "color": "d73a4a", "description": "Quelque chose ne fonctionne pas" }
+  ]
+}
+```
+
+- Un label qui porte le même nom qu'un label hérité le remplace. Ici `🔐 Security` prend la place de celui du preset.
+- Un nom que vous déclarez n'est jamais renommé par un alias hérité. Ici `bug` reste `bug`, alors que le preset le renomme en `🐛 Fix`.
+- Les listes `exclude` s'additionnent. `labels` peut être omis si vous ne faites qu'étendre.
+- Un chemin relatif est lu à côté du fichier qui le cite. Une config téléchargée depuis une URL ne peut étendre que d'autres URL.
+
+## Détecter les écarts
+
+Pour être prévenu quand quelqu'un modifie des labels à la main, lancez l'action avec `fail-on-drift`. Rien n'est écrit, et l'étape échoue si un repository diffère de la config :
+
+```yaml
+      - uses: j-ned/labelsync-pro@v2
+        with:
+          fail-on-drift: true
+```
 
 ## Entrées et sorties
 
@@ -389,6 +480,7 @@ Deux jeux de 29 labels sont fournis. Ils contiennent des alias qui convertissent
 | `include-forks` | `false` | Synchroniser aussi les forks. |
 | `prune` | `false` | Supprimer les labels absents de la config. |
 | `dry-run` | `false` | Afficher les changements sans les appliquer. |
+| `fail-on-drift` | `false` | Faire échouer l'étape si un repository diffère de la config. Rien n'est écrit. |
 | `concurrency` | `4` | Nombre de repositories traités en parallèle. |
 
 | Sortie | Description |
