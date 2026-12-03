@@ -46,3 +46,36 @@ Commentaire de mise à jour :
 > - `fail-on-drift` fails a CI job when someone edits labels by hand.
 >
 > Your v1 `labels.json` still works as is. Feedback welcome.
+
+## Archive : commentaire de lancement d'origine (v1)
+
+Texte du commentaire épinglé sur Product Hunt avant sa réécriture pour la v2, conservé ici parce que Product Hunt ne garde pas d'historique.
+
+> 👋 Hey Product Hunt community!
+> I'm excited to share LabelSync Pro - a tool I built to solve a problem many developers face: inconsistent labeling across GitHub repositories.
+>
+> 🎯 What it does:
+>
+> - Automatically syncs standardized labels to your newest repos
+> - Removes outdated labels and adds missing ones
+> - Runs daily or on-demand with zero manual intervention
+> - Fully customizable via JSON configuration
+>
+> 🚀 Why I built this:
+> As someone managing multiple projects, I was tired of manually creating the same labels over and over. LabelSync Pro saves time and ensures all my repos look professional and organized.
+>
+> 🛠️ Perfect for:
+>
+> - Solo developers with multiple projects
+> - Teams wanting consistent repo standards
+> - Anyone who loves automation and clean organization
+>
+> The tool is completely free and open source! I'd love your feedback and suggestions for improvements.
+>
+> Questions I'd love to answer:
+>
+> - How do you currently manage labels across your repos?
+> - What other GitHub automation tools do you use?
+> - Any features you'd like to see added?
+>
+> Thanks for checking it out! 🙏
