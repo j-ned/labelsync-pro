@@ -1,6 +1,6 @@
 {
   "name": "labelsync-pro",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Syncs the same set of labels on all your GitHub repositories. GitHub Action and CLI.",
   "license": "MIT",
   "author": "j-ned",

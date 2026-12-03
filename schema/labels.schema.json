@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/j-ned/labelsync-pro/master/schema/labels.schema.json",
   "title": "LabelSync Pro configuration",
-  "description": "Labels synced by LabelSync Pro. Either an object { labels, exclude } or, for v1 compatibility, a bare array of labels.",
+  "description": "Labels synced by LabelSync Pro. Either an object { extends, labels, exclude } or, for v1 compatibility, a bare array of labels.",
   "oneOf": [
     { "$ref": "#/$defs/Config" },
     { "$ref": "#/$defs/Labels" }
@@ -11,9 +11,19 @@
     "Config": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["labels"],
+      "anyOf": [
+        { "required": ["labels"] },
+        { "required": ["extends"] }
+      ],
       "properties": {
         "$schema": { "type": "string" },
+        "extends": {
+          "description": "Config(s) to start from: a path relative to this file, or an https URL. A label declared here replaces the inherited label of the same name.",
+          "oneOf": [
+            { "type": "string", "minLength": 1 },
+            { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+          ]
+        },
         "labels": { "$ref": "#/$defs/Labels" },
         "exclude": {
           "description": "Repositories never touched, as owner/name.",

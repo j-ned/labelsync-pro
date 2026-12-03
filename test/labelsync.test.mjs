@@ -4,7 +4,7 @@ import { createClient } from '../src/github.mjs';
 import { mapLimit, resolveTargets, run } from '../src/labelsync.mjs';
 import { renderSummary } from '../src/report.mjs';
 
-const silent = { info() {}, warn() {}, error() {}, startGroup() {}, endGroup() {} };
+const silent = { info() {}, warn() {}, error() {}, op() {}, startGroup() {}, endGroup() {} };
 
 const options = (overrides = {}) => ({
   scope: 'current',

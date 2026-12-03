@@ -39,6 +39,9 @@ inputs:
   dry-run:
     description: Only report what would change.
     default: 'false'
+  fail-on-drift:
+    description: Fail the step when a repository differs from the config, without changing anything (implies dry-run).
+    default: 'false'
   concurrency:
     description: Repositories processed in parallel.
     default: '4'

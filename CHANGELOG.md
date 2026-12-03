@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.1.0
+
+### Added
+
+- `extends` in the config: start from a preset or a shared file (path or https URL, one or several) and only declare what differs.
+- `labelsync export --repo owner/name` prints the labels of a repository as a config file.
+- `fail-on-drift` input and `--check` flag: fail when a repository differs from the config, without writing anything. The CLI exits with code 2.
+- `--json` prints the report on stdout, logs go to stderr.
+- The CLI shows the color each label will get on 24-bit terminals, and follows `NO_COLOR` and `FORCE_COLOR`.
+
 ## 2.0.0
 
 LabelSync Pro is now a GitHub Action (`uses: j-ned/labelsync-pro@v2`) and a CLI. It replaces the v1 reusable workflow.

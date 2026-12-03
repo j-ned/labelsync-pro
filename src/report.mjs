@@ -28,6 +28,18 @@ export function totals(report) {
 }
 
 /**
+ * Process exit code for a run: 1 when a repository failed, 2 when the caller asked
+ * to fail on drift and changes are needed, 0 otherwise.
+ * @param {Report} report
+ * @param {{ failOnDrift: boolean }} options
+ */
+export function exitCode(report, { failOnDrift }) {
+  const { failed, changes } = totals(report);
+  if (failed > 0) return 1;
+  return failOnDrift && changes > 0 ? 2 : 0;
+}
+
+/**
  * Markdown for the GitHub job summary.
  * @param {Report} report
  */
