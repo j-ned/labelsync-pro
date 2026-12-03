@@ -1,0 +1,23 @@
+name: ✨ Feature request
+description: Suggest an improvement or a new option.
+labels: ["✨ Feature"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem are you trying to solve?
+      description: Describe your situation (how many repositories, organization or personal account, CI or terminal) before any solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like LabelSync Pro to do?
+      description: The input, flag or config key you have in mind, and an example of its use.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What do you do today instead?
+      description: Workarounds or other tools you tried.
