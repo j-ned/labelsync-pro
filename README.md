@@ -21,6 +21,15 @@ It comes in two forms:
 - a GitHub Action, used in a workflow;
 - a command you can run from your terminal.
 
+## Why LabelSync Pro
+
+- **One config for every repository.** Most label tools sync the repository the workflow runs in. LabelSync Pro also goes through all your repositories, or those of an organization, from a single scheduled workflow.
+- **Renames instead of delete and create.** Declare the old names in `aliases`: `bug` becomes `🐛 Fix` in place, and every issue and pull request keeps its label.
+- **Safe by default.** The CLI only previews until you pass `--apply`, labels missing from the config are kept unless you turn on `prune`, and a repository already up to date costs one API call.
+- **Drift check for CI.** `fail-on-drift` / `--check` fails when someone edits labels by hand, without writing anything.
+- **Start from what you have.** `export` turns the labels of an existing repository into a config, and `extends` lets you build on a preset or a shared file.
+- **Nothing to install or audit.** No runtime dependencies and no build step: what you read in `src/` is what runs.
+
 ## Features
 
 - Only labels that differ are changed. A repository that is already up to date costs a single API call.
@@ -76,6 +85,88 @@ jobs:
 ```
 
 The `GITHUB_TOKEN` provided by GitHub is enough for the current repository.
+
+## Example: what a sync does
+
+A repository created with GitHub's default labels:
+
+| Before | Color | Description |
+|---|---|---|
+| `bug` | `#d73a4a` | Something isn't working |
+| `enhancement` | `#a2eeef` | New feature or request |
+| `documentation` | `#0075ca` | Improvements or additions to documentation |
+| `question` | `#d876e3` | Further information is requested |
+
+The config, in `.github/labels.json`:
+
+```json
+{
+  "labels": [
+    { "name": "🐛 Fix", "color": "dc3545", "description": "Something isn't working", "aliases": ["bug"] },
+    { "name": "✨ Feature", "color": "198754", "description": "New feature or request", "aliases": ["enhancement"] },
+    { "name": "📖 Docs", "color": "17a2b8", "description": "Documentation", "aliases": ["documentation"] },
+    { "name": "🚑 Hotfix", "color": "b22222", "description": "Urgent production fix" }
+  ]
+}
+```
+
+**1. Preview.** Nothing is written without `--apply`. `bug`, `enhancement` and `documentation` are found through their aliases and renamed; only what differs is listed (`bug` and `enhancement` keep their description, so it isn't touched):
+
+```text
+$ npx labelsync-pro --repo me/my-app --config .github/labels.json
+4 labels, 1 repository (dry run)
+
+🏷️ me/my-app
+[dry-run] ~ rename  "bug" to "🐛 Fix", color #dc3545
+[dry-run] ~ rename  "enhancement" to "✨ Feature", color #198754
+[dry-run] ~ rename  "documentation" to "📖 Docs", color #17a2b8, description
+[dry-run] + create  "🚑 Hotfix" #b22222
+1 label(s) not in the config kept (prune is off): question
+
+1 repository, 4 change(s) planned, 0 failed
+Dry run: nothing was written. Re-run with --apply to apply.
+```
+
+**2. Apply.** The same plan, written to GitHub:
+
+```text
+$ npx labelsync-pro --repo me/my-app --config .github/labels.json --apply
+4 labels, 1 repository
+
+🏷️ me/my-app
+~ rename  "bug" to "🐛 Fix", color #dc3545
+~ rename  "enhancement" to "✨ Feature", color #198754
+~ rename  "documentation" to "📖 Docs", color #17a2b8, description
++ create  "🚑 Hotfix" #b22222
+1 label(s) not in the config kept (prune is off): question
+
+1 repository, 4 change(s), 0 failed
+```
+
+**3. Check.** A second run finds nothing to do. In CI, `--check` (or `fail-on-drift: true`) exits with code 2 as soon as a label drifts:
+
+```text
+$ npx labelsync-pro --repo me/my-app --config .github/labels.json --check
+4 labels, 1 repository (dry run)
+
+🏷️ me/my-app
+already in sync (4 labels)
+1 label(s) not in the config kept (prune is off): question
+
+1 repository, 0 change(s) planned, 0 failed
+```
+
+Result on the repository:
+
+| After | Color | Description | |
+|---|---|---|---|
+| `🐛 Fix` | `#dc3545` | Something isn't working | renamed from `bug`, issues keep it |
+| `✨ Feature` | `#198754` | New feature or request | renamed from `enhancement` |
+| `📖 Docs` | `#17a2b8` | Documentation | renamed from `documentation` |
+| `🚑 Hotfix` | `#b22222` | Urgent production fix | created |
+| `question` | `#d876e3` | Further information is requested | kept, `prune` is off |
+
+With `prune: true` (or `--prune`), `question` would be deleted as well.
 
 ## Sync all your repositories
 
@@ -249,7 +340,11 @@ Your existing `labels.json` works without changes.
 
 ## Contributing
 
-Issues and pull requests are welcome.
+- **Found a bug?** [Open a bug report](https://github.com/j-ned/labelsync-pro/issues/new?template=bug_report.yml) with the command or workflow you ran and its output.
+- **Missing a feature?** [Open a feature request](https://github.com/j-ned/labelsync-pro/issues/new?template=feature_request.yml) and describe the problem it solves before the solution.
+- **Want to send a fix?** Read [CONTRIBUTING.md](CONTRIBUTING.md): local setup, tests to run, and what a pull request needs.
+
+Issues and pull requests can be written in English or French.
 
 ```bash
 npm test            # run the tests
@@ -272,6 +367,15 @@ Il existe sous deux formes :
 
 - une GitHub Action, à utiliser dans un workflow ;
 - une commande à lancer depuis votre terminal.
+
+## Pourquoi LabelSync Pro
+
+- **Une config pour tous vos repositories.** La plupart des outils de labels synchronisent le repository dans lequel tourne le workflow. LabelSync Pro parcourt aussi tous vos repositories, ou ceux d'une organisation, depuis un seul workflow planifié.
+- **Des renommages plutôt que suppression puis création.** Déclarez les anciens noms dans `aliases` : `bug` devient `🐛 Fix` sur place, et chaque issue et pull request garde son label.
+- **Prudent par défaut.** La CLI ne fait qu'un aperçu tant que vous ne passez pas `--apply`, les labels absents de la config sont conservés sauf si vous activez `prune`, et un repository déjà à jour ne coûte qu'un appel à l'API.
+- **Détection d'écart en CI.** `fail-on-drift` / `--check` échoue quand quelqu'un modifie des labels à la main, sans rien écrire.
+- **Partir de l'existant.** `export` transforme les labels d'un repository en config, et `extends` permet de s'appuyer sur un preset ou un fichier partagé.
+- **Rien à installer ni à auditer.** Aucune dépendance et pas d'étape de build : ce que vous lisez dans `src/` est ce qui tourne.
 
 ## Fonctionnalités
 
@@ -328,6 +432,88 @@ jobs:
 ```
 
 Le `GITHUB_TOKEN` fourni par GitHub suffit pour le repository courant.
+
+## Exemple : ce que fait une synchronisation
+
+Un repository créé avec les labels par défaut de GitHub :
+
+| Avant | Couleur | Description |
+|---|---|---|
+| `bug` | `#d73a4a` | Something isn't working |
+| `enhancement` | `#a2eeef` | New feature or request |
+| `documentation` | `#0075ca` | Improvements or additions to documentation |
+| `question` | `#d876e3` | Further information is requested |
+
+La config, dans `.github/labels.json` :
+
+```json
+{
+  "labels": [
+    { "name": "🐛 Fix", "color": "dc3545", "description": "Something isn't working", "aliases": ["bug"] },
+    { "name": "✨ Feature", "color": "198754", "description": "New feature or request", "aliases": ["enhancement"] },
+    { "name": "📖 Docs", "color": "17a2b8", "description": "Documentation", "aliases": ["documentation"] },
+    { "name": "🚑 Hotfix", "color": "b22222", "description": "Urgent production fix" }
+  ]
+}
+```
+
+**1. Aperçu.** Rien n'est écrit sans `--apply`. `bug`, `enhancement` et `documentation` sont retrouvés grâce à leurs alias et renommés ; seul ce qui diffère est listé (`bug` et `enhancement` gardent leur description, elle n'est donc pas modifiée) :
+
+```text
+$ npx labelsync-pro --repo me/my-app --config .github/labels.json
+4 labels, 1 repository (dry run)
+
+🏷️ me/my-app
+[dry-run] ~ rename  "bug" to "🐛 Fix", color #dc3545
+[dry-run] ~ rename  "enhancement" to "✨ Feature", color #198754
+[dry-run] ~ rename  "documentation" to "📖 Docs", color #17a2b8, description
+[dry-run] + create  "🚑 Hotfix" #b22222
+1 label(s) not in the config kept (prune is off): question
+
+1 repository, 4 change(s) planned, 0 failed
+Dry run: nothing was written. Re-run with --apply to apply.
+```
+
+**2. Application.** Le même plan, écrit sur GitHub :
+
+```text
+$ npx labelsync-pro --repo me/my-app --config .github/labels.json --apply
+4 labels, 1 repository
+
+🏷️ me/my-app
+~ rename  "bug" to "🐛 Fix", color #dc3545
+~ rename  "enhancement" to "✨ Feature", color #198754
+~ rename  "documentation" to "📖 Docs", color #17a2b8, description
++ create  "🚑 Hotfix" #b22222
+1 label(s) not in the config kept (prune is off): question
+
+1 repository, 4 change(s), 0 failed
+```
+
+**3. Vérification.** Un deuxième passage ne trouve plus rien à faire. En CI, `--check` (ou `fail-on-drift: true`) sort avec le code 2 dès qu'un label s'écarte de la config :
+
+```text
+$ npx labelsync-pro --repo me/my-app --config .github/labels.json --check
+4 labels, 1 repository (dry run)
+
+🏷️ me/my-app
+already in sync (4 labels)
+1 label(s) not in the config kept (prune is off): question
+
+1 repository, 0 change(s) planned, 0 failed
+```
+
+Résultat sur le repository :
+
+| Après | Couleur | Description | |
+|---|---|---|---|
+| `🐛 Fix` | `#dc3545` | Something isn't working | renommé depuis `bug`, les issues le gardent |
+| `✨ Feature` | `#198754` | New feature or request | renommé depuis `enhancement` |
+| `📖 Docs` | `#17a2b8` | Documentation | renommé depuis `documentation` |
+| `🚑 Hotfix` | `#b22222` | Urgent production fix | créé |
+| `question` | `#d876e3` | Further information is requested | conservé, `prune` est désactivé |
+
+Avec `prune: true` (ou `--prune`), `question` serait aussi supprimé.
 
 ## Synchroniser tous vos repositories
 
@@ -512,7 +698,11 @@ Votre ancien `labels.json` fonctionne sans modification.
 
 ## Contribuer
 
-Les issues et pull requests sont les bienvenues.
+- **Un bug ?** [Ouvrez un rapport de bug](https://github.com/j-ned/labelsync-pro/issues/new?template=bug_report.yml) avec la commande ou le workflow lancé et sa sortie.
+- **Une fonctionnalité manque ?** [Ouvrez une demande](https://github.com/j-ned/labelsync-pro/issues/new?template=feature_request.yml) en décrivant le problème à résoudre avant la solution.
+- **Vous voulez proposer un correctif ?** Lisez [CONTRIBUTING.md](CONTRIBUTING.md) : installation locale, tests à lancer, et ce qu'une pull request doit contenir.
+
+Les issues et pull requests peuvent être rédigées en français ou en anglais.
 
 ```bash
 npm test            # lance les tests

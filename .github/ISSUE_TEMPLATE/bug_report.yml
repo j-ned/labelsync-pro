@@ -1,0 +1,53 @@
+name: 🐛 Bug report
+description: LabelSync Pro did something wrong or failed.
+labels: ["🐛 Fix"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. Remove tokens and private repository names from anything you paste.
+  - type: dropdown
+    id: usage
+    attributes:
+      label: How do you run LabelSync Pro?
+      options:
+        - GitHub Action (uses j-ned/labelsync-pro@v2)
+        - CLI (npx labelsync-pro)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Action ref (for example `v2` or a commit SHA), or the npm version you ran (`npx labelsync-pro@2.1.0`).
+      placeholder: v2.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: run
+    attributes:
+      label: Workflow step or command
+      description: The `uses:` step with its `with:` inputs, or the exact command line.
+      render: yaml
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Config
+      description: The smallest part of your labels config that reproduces the problem.
+      render: json
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: "Paste the log or the job summary. Run with `dry-run: true` (or without `--apply`) if you can."
+      render: text
+    validations:
+      required: true
